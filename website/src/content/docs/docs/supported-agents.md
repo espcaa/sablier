@@ -17,3 +17,7 @@ Codex might warn you about new hooks, you need to approve them for tracking to w
 ## Opencode
 
 No config needed, just run `sablier opencode`.
+
+## Pi
+
+No config needed, just run `sablier pi`.

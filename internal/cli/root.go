@@ -13,7 +13,7 @@ func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "sablier",
 		Short: "track the time you spend coding with ai agents",
-		Long: `sablier runs your ai coding agent (claude code, opencode, codex) and counts
+		Long: `sablier runs your ai coding agent and counts
 the time you actually spend working with it.`,
 		SilenceUsage:  true,
 		SilenceErrors: false,
@@ -25,6 +25,7 @@ the time you actually spend working with it.`,
 		newClaudeCmd(),
 		newOpencodeCmd(),
 		newCodexCmd(),
+		newPiCmd(),
 		newTodayCmd(),
 		newListProjectsCmd(),
 		newVerifyCmd(),

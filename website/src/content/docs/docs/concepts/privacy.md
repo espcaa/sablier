@@ -36,7 +36,7 @@ Every event has these fields:
 | `kind`       | one of the kinds below                                                                                                                           |
 | `session_id` | `run:` and a random id, new every time you start an agent through sablier                                                                        |
 | `project_id` | the first line of a `.sablier-project` or `.wakatime-project` file, else the git remote (like `github.com/espcaa/sablier`), else the folder name |
-| `harness`    | `claude-code`, `codex` or `opencode`                                                                                                             |
+| `harness`    | the harness name, if any, else `none`                                                                                                            |
 | `source`     | `launcher` for your terminal input, `adapter` for what the agent reports                                                                         |
 | `data`       | depends on the kind                                                                                                                              |
 | `prev_hash`  | the `hash` of the event before it                                                                                                                |

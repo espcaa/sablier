@@ -27,7 +27,7 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-var harnessNames = map[string]string{"claude-code": "Claude Code", "codex": "Codex", "opencode": "opencode"}
+var harnessNames = map[string]string{"claude-code": "Claude Code", "codex": "Codex", "opencode": "opencode", "pi": "Pi"}
 
 func harnessName(h string) string {
 	if n, ok := harnessNames[h]; ok {

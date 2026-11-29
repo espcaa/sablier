@@ -11,6 +11,7 @@ import (
 
 	"github.com/espcaa/sablier/internal/harness/claude"
 	"github.com/espcaa/sablier/internal/harness/codex"
+	"github.com/espcaa/sablier/internal/harness/pi"
 	"github.com/espcaa/sablier/internal/paths"
 	"github.com/espcaa/sablier/internal/store"
 	"github.com/spf13/cobra"
@@ -19,7 +20,7 @@ import (
 // never print to stdout (goes into claude's context), never exit non-zero (2 blocks claude)
 func newHookCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:    "hook [claude|codex]",
+		Use:    "hook [harness-name]",
 		Short:  "do not run this, for harnesses",
 		Hidden: true,
 		Args:   cobra.MaximumNArgs(1),
@@ -40,6 +41,7 @@ type recordFunc func(ctx context.Context, s *store.Store, raw []byte, now time.T
 var hookHarnesses = map[string]recordFunc{
 	"claude": claude.Record,
 	"codex":  codex.Record,
+	"pi":     pi.Record,
 }
 
 func runHook(ctx context.Context, name string, r io.Reader, now time.Time) error {

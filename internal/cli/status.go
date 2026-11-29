@@ -17,6 +17,7 @@ import (
 	"github.com/espcaa/sablier/internal/harness/claude"
 	"github.com/espcaa/sablier/internal/harness/codex"
 	"github.com/espcaa/sablier/internal/harness/opencode"
+	"github.com/espcaa/sablier/internal/harness/pi"
 	"github.com/espcaa/sablier/internal/paths"
 	"github.com/espcaa/sablier/internal/store"
 	"github.com/spf13/cobra"
@@ -27,6 +28,7 @@ var harnesses = []struct{ id, bin string }{
 	{claude.Harness, "claude"},
 	{opencode.Harness, "opencode"},
 	{codex.Harness, "codex"},
+	{pi.Harness, "pi"},
 }
 
 func newStatusCmd() *cobra.Command {

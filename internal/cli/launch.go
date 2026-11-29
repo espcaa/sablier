@@ -20,6 +20,7 @@ import (
 type harnessRun struct {
 	harness, binary string
 	args, env       []string
+	direct          bool
 	watch           func(rec *recorder) (stop func())
 }
 
@@ -38,7 +39,7 @@ func runHarness(cmd *cobra.Command, h harnessRun) (int, error) {
 	}
 
 	start := time.Now()
-	code, err := launcher.Run(h.binary, h.args, launcher.Options{RunID: id, Env: h.env, OnTick: rec.tick, OnFocus: rec.focus})
+	code, err := launcher.Run(h.binary, h.args, launcher.Options{RunID: id, Env: h.env, Direct: h.direct, OnTick: rec.tick, OnFocus: rec.focus})
 	stopWatch()
 	stopSync() // before close, it uses the store
 	rec.checkAdapter(time.Since(start))
