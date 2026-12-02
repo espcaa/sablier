@@ -4,6 +4,7 @@ package cli
 import (
 	"os"
 
+	"github.com/espcaa/sablier/internal/harness/registry"
 	"github.com/espcaa/sablier/internal/update"
 	"github.com/spf13/cobra"
 )
@@ -22,10 +23,6 @@ the time you actually spend working with it.`,
 	root.AddCommand(
 		newVersionCmd(),
 		newHookCmd(),
-		newClaudeCmd(),
-		newOpencodeCmd(),
-		newCodexCmd(),
-		newPiCmd(),
 		newTodayCmd(),
 		newListProjectsCmd(),
 		newVerifyCmd(),
@@ -35,6 +32,9 @@ the time you actually spend working with it.`,
 		newUpdateCmd(),
 	)
 
+	for adapter := range registry.All() {
+		root.AddCommand(newAgentCmd(adapter))
+	}
 	return root
 }
 

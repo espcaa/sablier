@@ -6,10 +6,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/espcaa/sablier/internal/event"
+	"github.com/espcaa/sablier/internal/harness"
 	"github.com/espcaa/sablier/internal/launcher"
 	"github.com/espcaa/sablier/internal/paths"
 	"github.com/espcaa/sablier/internal/project"
@@ -17,34 +19,63 @@ import (
 	"github.com/spf13/cobra"
 )
 
-type harnessRun struct {
-	harness, binary string
-	args, env       []string
-	direct          bool
-	watch           func(rec *recorder) (stop func())
+func newAgentCmd(a harness.Adapter) *cobra.Command {
+	return &cobra.Command{
+		Use:                a.Command + " [args...]",
+		Short:              "run " + strings.ToLower(a.Name) + " through sablier",
+		DisableFlagParsing: true, // everything goes to the agent, even --help
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return exitWith(runAgent(a, args, cmd.ErrOrStderr()))
+		},
+	}
 }
 
-// runs a harness binary through sablier, and does all the shiny things
-func runHarness(cmd *cobra.Command, h harnessRun) (int, error) {
+func runAgent(a harness.Adapter, args []string, warn io.Writer) (int, error) {
+	plan, err := a.Prepare(args)
+	if plan.Cleanup != nil {
+		defer plan.Cleanup()
+	}
+	if err != nil {
+		return 0, err
+	}
+	if plan.Warning != nil {
+		fmt.Fprintf(warn, "sablier: not tracking %s's events: %v\n", a.Name, plan.Warning)
+	}
+	opts := launcher.Options{Env: plan.Env, Direct: plan.Direct}
+	if plan.SkipTracking {
+		return launcher.Run(a.Binary, plan.Args, opts)
+	}
+
 	id, err := launcher.NewRunID()
 	if err != nil {
 		return 0, err
 	}
-	rec := newRecorder(context.Background(), h.harness, id, cmd.ErrOrStderr())
-	stopSync := startAutoSync(rec.s, syncEvery, cmd.ErrOrStderr())
+	ctx := context.Background()
+	rec := newRecorder(ctx, a.ID, id, warn)
+	stopSync := startAutoSync(rec.s, syncEvery, warn)
 	updateNotice := startUpdateCheck(rec.s, time.Now())
-	stopWatch := func() {}
-	if h.watch != nil && rec.s != nil {
-		stopWatch = h.watch(rec)
+	var stopWatch func()
+	if plan.Watch != nil && rec.s != nil {
+		salt, err := rec.s.Salt(ctx)
+		if err != nil {
+			fmt.Fprintf(warn, "sablier: not tracking %s's events: %v\n", a.Name, err)
+		} else {
+			stopWatch = plan.Watch(ctx, harness.Observation{
+				Session: runSession(id), Project: rec.project, Salt: salt, Emit: rec.append,
+			})
+		}
 	}
 
+	opts.RunID, opts.OnTick, opts.OnFocus = id, rec.tick, rec.focus
 	start := time.Now()
-	code, err := launcher.Run(h.binary, h.args, launcher.Options{RunID: id, Env: h.env, Direct: h.direct, OnTick: rec.tick, OnFocus: rec.focus})
-	stopWatch()
+	code, err := launcher.Run(a.Binary, plan.Args, opts)
+	if stopWatch != nil {
+		stopWatch()
+	}
 	stopSync() // before close, it uses the store
 	rec.checkAdapter(time.Since(start))
 	if n := updateNotice(); n != "" {
-		fmt.Fprintln(cmd.ErrOrStderr(), n)
+		fmt.Fprintln(warn, n)
 	}
 	rec.close()
 	return code, err

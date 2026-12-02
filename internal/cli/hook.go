@@ -9,9 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/espcaa/sablier/internal/harness/claude"
-	"github.com/espcaa/sablier/internal/harness/codex"
-	"github.com/espcaa/sablier/internal/harness/pi"
+	"github.com/espcaa/sablier/internal/harness/registry"
 	"github.com/espcaa/sablier/internal/paths"
 	"github.com/espcaa/sablier/internal/store"
 	"github.com/spf13/cobra"
@@ -36,20 +34,12 @@ func newHookCmd() *cobra.Command {
 	}
 }
 
-type recordFunc func(ctx context.Context, s *store.Store, raw []byte, now time.Time, session string) error
-
-var hookHarnesses = map[string]recordFunc{
-	"claude": claude.Record,
-	"codex":  codex.Record,
-	"pi":     pi.Record,
-}
-
 func runHook(ctx context.Context, name string, r io.Reader, now time.Time) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	record, ok := hookHarnesses[name]
-	if !ok {
+	adapter, ok := registry.ByCommand(name)
+	if !ok || adapter.Hook == nil {
 		return fmt.Errorf("unknown harness %q", name)
 	}
 	runID := os.Getenv("SABLIER_RUN_ID")
@@ -80,7 +70,7 @@ func runHook(ctx context.Context, name string, r io.Reader, now time.Time) error
 		return err
 	}
 	defer s.Close()
-	return record(ctx, s, raw, now, runSession(runID))
+	return adapter.Hook(ctx, s, raw, now, runSession(runID))
 }
 
 // contains prompt text, local only

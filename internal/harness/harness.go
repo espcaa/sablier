@@ -1,4 +1,4 @@
-// shared by harnesses whose hooks run `sablier hook`
+// Package harness defines the adapter contract and shared event helpers.
 package harness
 
 import (

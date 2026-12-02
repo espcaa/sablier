@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/espcaa/sablier/internal/harness/registry"
 )
 
 // 1h 5m, or 5m under an hour
@@ -27,15 +28,6 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-var harnessNames = map[string]string{"claude-code": "Claude Code", "codex": "Codex", "opencode": "opencode", "pi": "Pi"}
-
-func harnessName(h string) string {
-	if n, ok := harnessNames[h]; ok {
-		return n
-	}
-	return h
-}
-
 func barWidth(d, max time.Duration) string {
 	if max <= 0 {
 		return "--w: 0%"
@@ -52,7 +44,7 @@ func sentence(s Summary) string {
 		b.WriteString(" across " + names(s.Models, 2, "model", "models", func(n string) string { return n }))
 	}
 	if len(s.Harnesses) > 0 {
-		b.WriteString(" using " + names(s.Harnesses, 3, "harness", "harnesses", harnessName))
+		b.WriteString(" using " + names(s.Harnesses, 3, "harness", "harnesses", registry.Name))
 	}
 	b.WriteString(".")
 	return b.String()

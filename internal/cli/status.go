@@ -14,22 +14,11 @@ import (
 	"github.com/espcaa/sablier/internal/config"
 	"github.com/espcaa/sablier/internal/credit"
 	"github.com/espcaa/sablier/internal/event"
-	"github.com/espcaa/sablier/internal/harness/claude"
-	"github.com/espcaa/sablier/internal/harness/codex"
-	"github.com/espcaa/sablier/internal/harness/opencode"
-	"github.com/espcaa/sablier/internal/harness/pi"
+	"github.com/espcaa/sablier/internal/harness/registry"
 	"github.com/espcaa/sablier/internal/paths"
 	"github.com/espcaa/sablier/internal/store"
 	"github.com/spf13/cobra"
 )
-
-// harness id and the binary the launcher runs
-var harnesses = []struct{ id, bin string }{
-	{claude.Harness, "claude"},
-	{opencode.Harness, "opencode"},
-	{codex.Harness, "codex"},
-	{pi.Harness, "pi"},
-}
 
 func newStatusCmd() *cobra.Command {
 	return &cobra.Command{
@@ -69,18 +58,18 @@ func printStatus(ctx context.Context, w io.Writer, c config.Config, s *store.Sto
 
 	var names []string
 	found := false
-	for _, h := range harnesses {
-		names = append(names, h.bin)
-		path, err := exec.LookPath(h.bin)
+	for h := range registry.All() {
+		names = append(names, h.Binary)
+		path, err := exec.LookPath(h.Binary)
 		if err != nil {
 			continue
 		}
 		found = true
-		last, err := s.LastEventFrom(ctx, h.id, event.SourceAdapter)
+		last, err := s.LastEventFrom(ctx, h.ID, event.SourceAdapter)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(w, "%s  %s · last event %s\n", h.id, tilde(path), ago(last, now))
+		fmt.Fprintf(w, "%s  %s · last event %s\n", h.ID, tilde(path), ago(last, now))
 	}
 	if !found {
 		fmt.Fprintf(w, "no supported harness found (%s)\n", strings.Join(names, ", "))
